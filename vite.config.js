@@ -9,5 +9,5 @@ export default defineConfig({
       include: [/node_modules/],
     },
   },
-  base: '/ratib-flyer/',
+  base: '/',
 })
