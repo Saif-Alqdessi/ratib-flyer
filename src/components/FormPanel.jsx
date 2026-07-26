@@ -6,8 +6,62 @@ import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import ImageUploader from './ImageUploader';
 
+const DISTRICT_OPTIONS = [
+  "Arnavutköy",
+  "Başakşehir"
+];
+
+const NEIGHBORHOOD_OPTIONS = [
+  "Hacımaşlı",
+  "Sazlıbosna",
+  "Şamlar",
+  "Dusunköy",
+  "Dursun",
+  "Haraççı",
+  "Çilingir",
+  "Hadımköy",
+  "Yeniköy",
+  "Baklalı",
+  "Boyalik",
+  "Kayabaşı",
+  "Tayakadın",
+  "Yassıören",
+  "Şahintepe"
+];
+
 const FormPanel = () => {
   const { formData, updateFormData, updateFeature, updateImage } = useFlyerContext();
+
+  const renderDropdownWithOther = (label, value, options, fieldKey) => {
+    const isOther = !options.includes(value) || value === "أخرى";
+    
+    return (
+      <div className="space-y-2">
+        <Label rtl>{label}</Label>
+        <select
+          dir="rtl"
+          className="flex h-10 w-full rounded-md border border-dash-border bg-[#1e2330] px-3 py-2 text-sm text-white ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          value={isOther ? "أخرى" : value}
+          onChange={(e) => {
+            updateFormData(fieldKey, e.target.value);
+          }}
+        >
+          <option value="" disabled className="bg-[#1a2535] text-white">اختر {label}...</option>
+          {options.map(opt => <option key={opt} value={opt} className="bg-[#1a2535] text-white">{opt}</option>)}
+          <option value="أخرى" className="bg-[#1a2535] text-white">أخرى</option>
+        </select>
+        
+        {isOther && (
+          <Input
+            rtl
+            placeholder={`أدخل ${label} أخرى...`}
+            value={value === "أخرى" ? "" : value}
+            onChange={(e) => updateFormData(fieldKey, e.target.value)}
+          />
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -44,7 +98,8 @@ const FormPanel = () => {
               rtl
               type="number"
               value={formData.landAreaAfterDivision}
-              onChange={(e) => updateFormData('landAreaAfterDivision', e.target.value)}
+              readOnly
+              className="bg-gray-100 cursor-not-allowed text-gray-500"
             />
           </div>
           <ImageUploader
@@ -65,14 +120,7 @@ const FormPanel = () => {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label rtl>المنطقة</Label>
-              <Input
-                rtl
-                value={formData.district}
-                onChange={(e) => updateFormData('district', e.target.value)}
-              />
-            </div>
+            {renderDropdownWithOther("المنطقة", formData.district, DISTRICT_OPTIONS, 'district')}
             <div>
               <Label rtl>المدينة</Label>
               <Input
@@ -89,14 +137,7 @@ const FormPanel = () => {
                 disabled
               />
             </div>
-            <div>
-              <Label rtl>المحلة</Label>
-              <Input
-                rtl
-                value={formData.neighborhood}
-                onChange={(e) => updateFormData('neighborhood', e.target.value)}
-              />
-            </div>
+            {renderDropdownWithOther("المحلة", formData.neighborhood, NEIGHBORHOOD_OPTIONS, 'neighborhood')}
           </div>
           <ImageUploader
             label="صورة التطورات / المنطقة (الصفحة الثانية)"

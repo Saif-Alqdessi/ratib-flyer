@@ -15,10 +15,11 @@ export const ImageUploader = ({ label, imageKey, currentImage, onImageUpdate }) 
     }
   }, [imageKey, onImageUpdate]);
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+  const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     onDrop,
     accept: { 'image/*': ['.png', '.jpg', '.jpeg'] },
-    multiple: false
+    multiple: false,
+    noClick: !!currentImage // Disable root click when image exists so buttons handle it cleanly
   });
 
   const removeImage = (e) => {
@@ -33,19 +34,40 @@ export const ImageUploader = ({ label, imageKey, currentImage, onImageUpdate }) 
       </label>
       
       {currentImage ? (
-        <div className="relative group rounded-lg overflow-hidden border border-dash-border">
+        <div 
+          {...getRootProps()}
+          className="relative group rounded-lg overflow-hidden border border-dash-border cursor-pointer"
+        >
+          <input {...getInputProps()} />
           <img 
             src={currentImage} 
             alt={label} 
             className="w-full h-32 object-cover"
           />
-          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+          <div className="absolute inset-x-0 bottom-0 w-full bg-black/70 p-2 flex flex-row-reverse items-center justify-center gap-3">
+            <Button
+              variant="secondary"
+              size="sm"
+              className="font-cairo"
+              onClick={(e) => {
+                e.stopPropagation();
+                open();
+              }}
+            >
+              <Upload className="h-4 w-4 ml-2" />
+              تغيير الصورة
+            </Button>
             <Button
               variant="destructive"
-              size="icon"
-              onClick={removeImage}
+              size="sm"
+              className="font-cairo"
+              onClick={(e) => {
+                e.stopPropagation();
+                removeImage(e);
+              }}
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4 ml-2" />
+              إزالة
             </Button>
           </div>
         </div>

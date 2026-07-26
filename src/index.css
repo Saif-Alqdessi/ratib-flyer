@@ -23,9 +23,12 @@
   }
 
   html, body, #root {
-    height: 100%;
+    height: 100vh;
+    width: 100vw;
     margin: 0;
     padding: 0;
+    overflow: hidden !important;
+    background-color: #0f1923;
   }
 
   body {
@@ -59,6 +62,12 @@
     @apply w-full bg-dash-input border border-dash-border rounded-input px-4 py-3 text-dash-primary
            text-sm placeholder-dash-muted transition-all duration-200
            focus:outline-none focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/30;
+  }
+
+  /* Select and option dropdown contrast fix */
+  select option {
+    background-color: #1a2535 !important;
+    color: #ffffff !important;
   }
 
   .form-input-rtl {
@@ -141,4 +150,362 @@
 /* Transitions */
 .transition-all {
   transition: all 0.2s ease;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   PRINT LAYOUT — A4 Flyer
+   Hidden on screen (inside #print-layout), shown only during @media print.
+───────────────────────────────────────────────────────────────────────────── */
+
+/* ── Page ── */
+.print-page {
+  width: 210mm;
+  min-height: 297mm;
+  background: #ffffff;
+  position: relative;
+  overflow: hidden;
+  direction: rtl;
+  font-family: 'MadaniArabic', 'Cairo', sans-serif;
+  display: flex;
+  flex-direction: column;
+  padding-top: 26mm;   /* safe zone for header */
+  padding-bottom: 22mm; /* safe zone for footer */
+  box-sizing: border-box;
+}
+
+/* Force a page break after every page except the last */
+.print-page-break {
+  page-break-after: always;
+  break-after: page;
+}
+
+/* ── Header ── */
+.print-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 26mm;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  padding: 4mm 6mm;
+  box-sizing: border-box;
+}
+.print-header-inner {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  gap: 5mm;
+}
+.print-header-nologo {
+  flex-direction: row;
+}
+.print-header-bar-dark {
+  width: 16mm;
+  height: 11mm;
+  background: #2a2b2e;
+  flex-shrink: 0;
+}
+.print-header-bar-teal {
+  flex: 1;
+  height: 6mm;
+  background: #4A9B9B;
+}
+.print-logo {
+  height: 11mm;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* ── Footer ── */
+.print-footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 22mm;
+  background: #ffffff;
+}
+.print-footer-dark {
+  background: #2a2b2e;
+  padding: 3mm 8mm;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  height: 18mm;
+  box-sizing: border-box;
+}
+.print-footer-teal {
+  height: 4mm;
+  background: #4A9B9B;
+  width: 100%;
+}
+.print-footer-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 2mm;
+}
+.print-footer-row {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 2mm;
+  color: #ffffff;
+  font-size: 9pt;
+}
+.print-footer-icon {
+  font-size: 9pt;
+  color: #F2A900;
+}
+.print-footer-social {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2mm;
+}
+.print-footer-icons-row {
+  display: flex;
+  flex-direction: row;
+  gap: 3mm;
+  color: #F2A900;
+  font-size: 9pt;
+  font-weight: bold;
+}
+.print-footer-handle {
+  color: #ffffff;
+  font-size: 9pt;
+}
+
+/* ── Content area ── */
+.print-content {
+  flex: 1;
+  padding: 0 10mm;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Typography ── */
+.print-title1 {
+  font-size: 20pt;
+  font-weight: 900;
+  text-align: center;
+  color: #2a2b2e;
+  margin: 0 0 4mm;
+}
+.print-title2 {
+  font-size: 15pt;
+  font-weight: 700;
+  text-align: center;
+  color: #F2A900;
+  margin: 0 0 5mm;
+}
+.print-title3 {
+  font-size: 16pt;
+  font-weight: 900;
+  text-align: right;
+  color: #4A9B9B;
+  margin: 0 0 4mm;
+}
+.print-title3-sm {
+  font-size: 13pt;
+  font-weight: 900;
+  text-align: right;
+  color: #4A9B9B;
+  margin: 0 0 3mm;
+}
+.print-title4-sm {
+  font-size: 10pt;
+  font-weight: 700;
+  text-align: right;
+  color: #2a2b2e;
+  margin: 0 0 3mm;
+}
+.print-subtitle {
+  font-size: 11pt;
+  font-weight: 600;
+  color: #16a34a;
+  text-align: center;
+  margin: 0 0 4mm;
+}
+.print-para {
+  font-size: 9.5pt;
+  color: #374151;
+  text-align: right;
+  margin: 0 0 3mm;
+  line-height: 1.55;
+}
+
+/* ── Images ── */
+.print-img {
+  width: 100%;
+  height: 65mm;
+  object-fit: cover;
+  border-radius: 3mm;
+  margin-bottom: 4mm;
+  display: block;
+}
+.print-img-tall {
+  height: 90mm;
+  margin-top: 4mm;
+}
+.print-img-medium {
+  height: 75mm;
+}
+
+/* ── Placeholder boxes (shown when no image uploaded) ── */
+.print-placeholder {
+  width: 100%;
+  height: 65mm;
+  background: #f3f4f6;
+  border: 0.5mm dashed #d1d5db;
+  border-radius: 3mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9ca3af;
+  font-size: 10pt;
+  margin-bottom: 4mm;
+  box-sizing: border-box;
+}
+.print-placeholder-tall  { height: 90mm; margin-top: 4mm; }
+.print-placeholder-medium { height: 75mm; }
+
+/* ── Info table ── */
+.print-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 0.3mm solid #e5e7eb;
+  border-radius: 2mm;
+  margin-bottom: 5mm;
+  font-size: 10pt;
+  overflow: hidden;
+}
+.print-table-compact {
+  font-size: 9pt;
+  margin-bottom: 4mm;
+}
+.print-table .print-th,
+.print-table th {
+  background: #4A9B9B;
+  color: #ffffff;
+  padding: 2.5mm 4mm;
+  text-align: right;
+  font-weight: 700;
+  width: 33%;
+  border-bottom: 0.3mm solid #e5e7eb;
+}
+.print-table .print-td,
+.print-table td {
+  background: #ffffff;
+  color: #F2A900;
+  padding: 2.5mm 4mm;
+  text-align: right;
+  font-weight: 600;
+  font-size: 11pt;
+  border-bottom: 0.3mm solid #e5e7eb;
+}
+.print-table-compact .print-th,
+.print-table-compact th { padding: 2mm 3mm; font-size: 9pt; }
+.print-table-compact .print-td,
+.print-table-compact td { padding: 2mm 3mm; font-size: 10pt; }
+.print-table tr:last-child th,
+.print-table tr:last-child td { border-bottom: none; }
+
+/* ── Features list ── */
+.print-features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  flex-direction: row;
+  gap: 0;
+}
+.print-feature-item {
+  width: 50%;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: 2mm;
+  padding: 1.5mm 0;
+  font-size: 10pt;
+  color: #F2A900;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+.print-feature-icon {
+  color: #4A9B9B;
+  flex-shrink: 0;
+}
+
+/* ── Bottom maps row (Page 4) ── */
+.print-maps-row {
+  display: flex;
+  flex-direction: row-reverse;
+  width: 100%;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+.print-map-half {
+  width: 50%;
+  margin: 0;
+  padding: 0;
+}
+.print-map-img {
+  width: 100%;
+  height: 37mm; /* ~140px equivalent at 96dpi */
+  object-fit: cover;
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+.print-map-placeholder {
+  width: 100%;
+  height: 37mm;
+  background: #f3f4f6;
+  border: 0.3mm dashed #d1d5db;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9ca3af;
+  font-size: 9pt;
+  box-sizing: border-box;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   @media print — Force background colors/images, A4 page, zero margin.
+   Visibility toggling is handled by Tailwind print: modifiers in the JSX
+   (print:hidden on the UI div, hidden print:block on the PrintLayout div).
+───────────────────────────────────────────────────────────────────────────── */
+@media print {
+  /* 1. Release the global height and overflow locks for printing */
+  html, body, #root {
+    height: auto !important;
+    width: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  
+  /* 2. Hide scrollbars on the printed document */
+  ::-webkit-scrollbar {
+    display: none;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  /* Force every element to render its background color and images */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
 }

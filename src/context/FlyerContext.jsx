@@ -40,15 +40,27 @@ export const FlyerProvider = ({ children }) => {
     // Settings
     includeLogo: true,
     
-    // Images (stored as base64)
+    // Images (stored as base64 or URL)
     images: {
       canalMap: null,
-      developmentPhoto: null,
+      developmentPhoto: `${import.meta.env.BASE_URL}Photo/page2.jpg`,
       satelliteMap: null,
       zoningMap1: null,
       zoningMap2: null
     }
   });
+
+  React.useEffect(() => {
+    const area = parseFloat(formData.landArea) || 0;
+    const deductionStr = String(formData.deductionPercentage).replace(/[^0-9.]/g, '');
+    const deduction = parseFloat(deductionStr) || 0;
+    const afterDivision = area * (1 - deduction / 100);
+    const calculatedValue = Math.round(afterDivision).toString();
+
+    if (formData.landAreaAfterDivision !== calculatedValue) {
+      setFormData(prev => ({ ...prev, landAreaAfterDivision: calculatedValue }));
+    }
+  }, [formData.landArea, formData.deductionPercentage]);
 
   const updateFormData = (field, value) => {
     setFormData(prev => ({
