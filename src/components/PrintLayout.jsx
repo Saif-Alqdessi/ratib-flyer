@@ -169,40 +169,40 @@ const PrintLayout = () => {
         <PrintHeader includeLogo={formData.includeLogo} />
 
         {/* Content: padded top 125px (header) + bottom 130px (footer) */}
-        <div className="flex-1 flex flex-col justify-start gap-1.5 px-12 pt-[125px] pb-[130px] w-full">
+        <div className="flex-1 flex flex-col justify-start gap-1 px-12 pt-[125px] pb-[130px] w-full">
           {/* Titles */}
-          <h1 className="text-center text-3xl font-bold text-[#2a2b2e]">
+          <h1 className="text-center text-5xl font-bold text-[#2a2b2e]">
             استثمر في مشروع قناة إسطنبول
           </h1>
-          <h2 className="text-center text-xl font-bold text-[#F2A900]">
+          <h2 className="text-center text-3xl font-bold text-[#F2A900]">
             تملك أرض في مشروع القرن-قناة إسطنبول {formData.landArea} متر
           </h2>
-          <p className="text-center text-lg font-semibold text-green-600 mb-1">
+          <p className="text-center text-2xl font-semibold text-green-600 mb-1">
             مشروع القناة و المدينة الجديدة في تركيا يعتبر مشروع العصر بأبعاد كبيرة وصديق للبيئة
           </p>
 
-          {/* Canal map image - increased to 360px */}
+          {/* Canal map image */}
           {formData.images?.canalMap ? (
             <img
               src={formData.images.canalMap}
               alt="Canal Map"
-              className="w-full object-cover rounded-lg mb-1"
-              style={{ height: '360px' }}
+              className="w-full object-cover rounded-lg my-1"
+              style={{ height: '350px' }}
             />
           ) : (
             <div
-              className="w-full rounded-lg flex items-center justify-center text-gray-400 text-xl border-2 border-dashed border-gray-300 mb-1 bg-gray-50"
-              style={{ height: '360px' }}
+              className="w-full rounded-lg flex items-center justify-center text-gray-400 text-xl border-2 border-dashed border-gray-300 my-1 bg-gray-50"
+              style={{ height: '350px' }}
             >
               صورة الخريطة
             </div>
           )}
 
-          {/* Body paragraphs - optimized for 360px image */}
-          <p className="text-gray-700 text-right text-base font-normal leading-relaxed mb-1">
+          {/* Body paragraphs - enlarged to text-[22px] with leading-snug */}
+          <p className="text-gray-700 text-right text-[22px] font-normal leading-snug mb-1">
             •مشروع قناة إسطنبول يُعتبر واحدًا من أضخم المشاريع في تاريخ تركيا ويهدف إلى ربط بين بحر الأسود وبحر مرمرة من خلال إنشاء قناة مائية موازية للبوسفور.
           </p>
-          <p className="text-gray-700 text-right text-base font-normal leading-relaxed">
+          <p className="text-gray-700 text-right text-[22px] font-normal leading-snug">
             •يُخطط أيضًا لإنشاء مدينة جديدة على ضفتي القناة تتضمن مجمعات سكنية ومراكز تجارية وبنية تحتية متقدمة لحل مشاكل مثل الازدحام وقلة الإسكان في اسطنبول. تهدف هذه المدينة الجديدة إلى أن تكون نموذجًا في التطور والاستدامة في تركيا.
           </p>
         </div>
