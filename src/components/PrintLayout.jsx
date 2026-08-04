@@ -115,8 +115,8 @@ const InfoTable = ({ rows, compact = false }) => (
             className="bg-[#4A9B9B] text-white font-bold text-right"
             style={{
               width: '35%',
-              padding: compact ? '8px 12px' : '11px 14px',
-              fontSize: compact ? '13px' : '15px',
+              padding: compact ? '8px 14px' : '10px 14px',
+              fontSize: compact ? '17px' : '18px',
               borderLeft: '1px solid #e5e7eb',
             }}
           >
@@ -127,8 +127,8 @@ const InfoTable = ({ rows, compact = false }) => (
             className="bg-white text-[#F2A900] font-bold text-right"
             style={{
               width: '65%',
-              padding: compact ? '8px 12px' : '11px 14px',
-              fontSize: compact ? '14px' : '16px',
+              padding: compact ? '8px 14px' : '10px 14px',
+              fontSize: compact ? '18px' : '20px',
             }}
           >
             {value || ''}
@@ -168,18 +168,20 @@ const PrintLayout = () => {
       <PrintPage>
         <PrintHeader includeLogo={formData.includeLogo} />
 
-        {/* Content: padded top 125px (header) + bottom 130px (footer) */}
-        <div className="flex-1 flex flex-col justify-start gap-1 px-12 pt-[125px] pb-[130px] w-full">
+        {/* Content: padded top 125px (header) + hard bottom safety margin (footer) */}
+        <div className="flex-1 flex flex-col justify-start gap-1 px-12 pt-[125px] pb-28 w-full">
           {/* Titles */}
-          <h1 className="text-center text-5xl font-bold text-[#2a2b2e]">
-            استثمر في مشروع قناة إسطنبول
-          </h1>
-          <h2 className="text-center text-3xl font-bold text-[#F2A900]">
-            تملك أرض في مشروع القرن-قناة إسطنبول {formData.landArea} متر
-          </h2>
-          <p className="text-center text-2xl font-semibold text-green-600 mb-1">
-            مشروع القناة و المدينة الجديدة في تركيا يعتبر مشروع العصر بأبعاد كبيرة وصديق للبيئة
-          </p>
+          <div className="mt-12">
+            <h1 className="text-center text-5xl font-bold text-[#2a2b2e] mb-3">
+              استثمر في مشروع قناة إسطنبول
+            </h1>
+            <h2 className="text-center text-3xl font-bold text-[#F2A900] mb-3">
+              تملك أرض في مشروع القرن-قناة إسطنبول {formData.landArea} متر
+            </h2>
+            <p className="text-center text-2xl font-semibold text-green-600 mb-6">
+              مشروع القناة و المدينة الجديدة في تركيا يعتبر مشروع العصر بأبعاد كبيرة وصديق للبيئة
+            </p>
+          </div>
 
           {/* Canal map image */}
           {formData.images?.canalMap ? (
@@ -187,24 +189,26 @@ const PrintLayout = () => {
               src={formData.images.canalMap}
               alt="Canal Map"
               className="w-full object-cover rounded-lg my-1"
-              style={{ height: '350px' }}
+              style={{ height: '320px' }}
             />
           ) : (
             <div
               className="w-full rounded-lg flex items-center justify-center text-gray-400 text-xl border-2 border-dashed border-gray-300 my-1 bg-gray-50"
-              style={{ height: '350px' }}
+              style={{ height: '320px' }}
             >
               صورة الخريطة
             </div>
           )}
 
-          {/* Body paragraphs - enlarged to text-[22px] with leading-snug */}
-          <p className="text-gray-700 text-right text-[22px] font-normal leading-snug mb-1">
-            •مشروع قناة إسطنبول يُعتبر واحدًا من أضخم المشاريع في تاريخ تركيا ويهدف إلى ربط بين بحر الأسود وبحر مرمرة من خلال إنشاء قناة مائية موازية للبوسفور.
-          </p>
-          <p className="text-gray-700 text-right text-[22px] font-normal leading-snug">
-            •يُخطط أيضًا لإنشاء مدينة جديدة على ضفتي القناة تتضمن مجمعات سكنية ومراكز تجارية وبنية تحتية متقدمة لحل مشاكل مثل الازدحام وقلة الإسكان في اسطنبول. تهدف هذه المدينة الجديدة إلى أن تكون نموذجًا في التطور والاستدامة في تركيا.
-          </p>
+          {/* Body paragraphs - enlarged to text-[22px] with leading-tight */}
+          <div className="mt-6">
+            <p className="text-gray-700 text-right text-[22px] font-normal leading-tight mb-1">
+              •مشروع قناة إسطنبول يُعتبر واحدًا من أضخم المشاريع في تاريخ تركيا ويهدف إلى ربط بين بحر الأسود وبحر مرمرة من خلال إنشاء قناة مائية موازية للبوسفور.
+            </p>
+            <p className="text-gray-700 text-right text-[22px] font-normal leading-tight">
+              •يُخطط أيضًا لإنشاء مدينة جديدة على ضفتي القناة تتضمن مجمعات سكنية ومراكز تجارية وبنية تحتية متقدمة لحل مشاكل مثل الازدحام وقلة الإسكان في اسطنبول. تهدف هذه المدينة الجديدة إلى أن تكون نموذجًا في التطور والاستدامة في تركيا.
+            </p>
+          </div>
         </div>
 
         {formData.includeLogo && <PrintFooter />}
@@ -214,40 +218,44 @@ const PrintLayout = () => {
       <PrintPage>
         <PrintHeader includeLogo={formData.includeLogo} />
 
-        <div className="flex-1 flex flex-col justify-start gap-1 px-12 pt-[125px] pb-[130px] w-full">
-          <h2 className="text-xl font-bold text-[#56aaa0] text-right mb-1">
-            لماذا تعد المنطقة الاستثمارية الأبرز اسطنبول؟
-          </h2>
+        <div className="flex-1 flex flex-col pt-32 pb-20 px-12">
+          <div className="flex-1">
+            <h2 className="text-3xl font-bold text-[#56aaa0] text-right mb-4">
+              لماذا تعد المنطقة الاستثمارية الأبرز اسطنبول؟
+            </h2>
 
-          <p className="text-gray-700 text-right text-[15.5px] font-normal leading-snug mb-1">
-            •القرار الحكومي الصادر في 17 يناير 2022 يُمكن أن يحول الأراضي من استخدام زراعي إلى استخدام سكني. هذا يتيح تنظيم الأماكن بشكل جديد وسهل من خلال مواقع البلدية ووزارة المدن والتخطيط العمراني.
-          </p>
-          <p className="text-gray-700 text-right text-[15.5px] font-normal leading-snug mb-1">
-            •الشركة التركية الحكومية "توكي" قد بدأت ببناء حوالي 28,000 وحدة سكنية وتمديد البنية التحتية في مناطق المدينة الجديدة. هذا سيساهم في تشريع إنشاء مشاريع استثمارية كبيرة في المنطقة.
-          </p>
-          <p className="text-gray-700 text-right text-[15.5px] font-normal leading-snug mb-1">
-            •تم ربط الضفتين بواسطة 6 جسور رئيسية ضخمة، مما يقوي بنية النقل في المنطقة، وتم العمل على الجسر الأول الذي يشكل جزءًا أساسيًا من الطريق السريع كوزي مرمرة والذي يمتد على مسافة 450 كيلومتر من اسطنبول إلى أنقرة، ويتضمن مرورًا عبر مطار اسطنبول الجديد.
-          </p>
-          <p className="text-gray-700 text-right text-[15.5px] font-normal leading-snug mb-1">
-            •تمت تصريحات رسمية متعددة حول مشروع القناة، مع تأكيدات من رئيس الجمهورية حول دور المشروع في تعزيز القوة اللوجستية لتركيا في منطقة جغرافية واسعة. وزير النقل والبنية التحتية أكد استمرار أعمال البنية التحتية للقناة والمدينة الجديدة، مشيرًا إلى أن مشروع المدينة الجديدة قد بدأ وقد ينتهي قبل مشروع القناة.
-          </p>
+            <ul className="flex flex-col space-y-4">
+              <li className="text-gray-700 text-right text-xl font-normal leading-snug">
+                •القرار الحكومي الصادر في 17 يناير 2022 يُمكن أن يحول الأراضي من استخدام زراعي إلى استخدام سكني. هذا يتيح تنظيم الأماكن بشكل جديد وسهل من خلال مواقع البلدية ووزارة المدن والتخطيط العمراني.
+              </li>
+              <li className="text-gray-700 text-right text-xl font-normal leading-snug">
+                •الشركة التركية الحكومية "توكي" قد بدأت ببناء حوالي 28,000 وحدة سكنية وتمديد البنية التحتية في مناطق المدينة الجديدة. هذا سيساهم في تشريع إنشاء مشاريع استثمارية كبيرة في المنطقة.
+              </li>
+              <li className="text-gray-700 text-right text-xl font-normal leading-snug">
+                •تم ربط الضفتين بواسطة 6 جسور رئيسية ضخمة، مما يقوي بنية النقل في المنطقة، وتم العمل على الجسر الأول الذي يشكل جزءًا أساسيًا من الطريق السريع كوزي مرمرة والذي يمتد على مسافة 450 كيلومتر من اسطنبول إلى أنقرة، ويتضمن مرورًا عبر مطار اسطنبول الجديد.
+              </li>
+              <li className="text-gray-700 text-right text-xl font-normal leading-snug">
+                •تمت تصريحات رسمية متعددة حول مشروع القناة، مع تأكيدات من رئيس الجمهورية حول دور المشروع في تعزيز القوة اللوجستية لتركيا في منطقة جغرافية واسعة. وزير النقل والبنية التحتية أكد استمرار أعمال البنية التحتية للقناة والمدينة الجديدة، مشيرًا إلى أن مشروع المدينة الجديدة قد بدأ وقد ينتهي قبل مشروع القناة.
+              </li>
+            </ul>
+          </div>
 
-          {/* Development photo - increased to 360px */}
-          {formData.images?.developmentPhoto ? (
-            <img
-              src={formData.images.developmentPhoto}
-              alt="Development"
-              className="w-full object-cover rounded-lg mt-1"
-              style={{ height: '360px' }}
-            />
-          ) : (
-            <div
-              className="w-full rounded-lg flex items-center justify-center text-gray-400 text-xl border-2 border-dashed border-gray-300 bg-gray-50 mt-1"
-              style={{ height: '360px' }}
-            >
-              صورة المنطقة
-            </div>
-          )}
+          {/* Development photo - controlled fixed height with safety margin above footer */}
+          <div className="mb-10 w-full">
+            {formData.images?.developmentPhoto ? (
+              <img
+                src={formData.images.developmentPhoto}
+                alt="Development"
+                className="h-[340px] w-full object-cover rounded-xl"
+              />
+            ) : (
+              <div
+                className="h-[340px] w-full flex items-center justify-center text-gray-400 text-xl border-2 border-dashed border-gray-300 bg-gray-50 rounded-xl"
+              >
+                صورة المنطقة
+              </div>
+            )}
+          </div>
         </div>
 
         {formData.includeLogo && <PrintFooter />}
@@ -257,7 +265,7 @@ const PrintLayout = () => {
       <PrintPage>
         <PrintHeader includeLogo={formData.includeLogo} />
 
-        <div className="flex-1 flex flex-col px-12 pt-[125px] pb-[130px] w-full">
+        <div className="flex-1 flex flex-col pt-32 pb-32 px-12 w-full">
           {/* Location table */}
           <div className="mt-2">
             <InfoTable rows={[
@@ -268,41 +276,42 @@ const PrintLayout = () => {
             ]} />
           </div>
 
-          {/* Satellite map - increased to 300px */}
+          {/* Satellite map - enlarged to fill empty space */}
           {formData.images?.satelliteMap ? (
             <img
               src={formData.images.satelliteMap}
               alt="Satellite"
-              className="w-full object-cover rounded-lg mb-3"
-              style={{ height: '300px' }}
+              className="w-full h-[360px] object-cover rounded-xl mb-4"
             />
           ) : (
             <div
-              className="w-full rounded-lg flex items-center justify-center text-gray-400 border-2 border-dashed border-gray-300 bg-gray-50 mb-3"
-              style={{ height: '300px', fontSize: '15px' }}
+              className="w-full h-[360px] rounded-xl flex items-center justify-center text-gray-400 border-2 border-dashed border-gray-300 bg-gray-50 mb-4"
+              style={{ fontSize: '15px' }}
             >
               الخريطة الفضائية
             </div>
           )}
 
           {/* Features */}
-          <h2 className="text-2xl font-bold text-[#56aaa0] text-center mb-2">
-            مميزات الأرض بعد الفرز
-          </h2>
+          <div className="mt-5">
+            <h2 className="text-2xl font-bold text-[#56aaa0] text-center w-full mb-6">
+              مميزات الأرض بعد الفرز
+            </h2>
 
-          {/* Single-column RTL list: justify-start anchors items to the right in RTL */}
-          <ul className="flex flex-col gap-1.5" dir="rtl">
-            {(formData.features || []).map((f, i) => (
-              <li
-                key={i}
-                className="flex flex-row items-center justify-start gap-4 text-xl text-right w-full text-[#F2A900] font-semibold"
-              >
-                {/* Bullet before text in JSX → appears on right in RTL flow */}
-                <span className="text-[#56aaa0] shrink-0">○</span>
-                <span>{f}</span>
-              </li>
-            ))}
-          </ul>
+            {/* 2-column RTL grid: justify-start anchors items to the right in RTL */}
+            <ul className="grid grid-cols-2 gap-x-8 gap-y-4 w-full" dir="rtl">
+              {(formData.features || []).map((f, i) => (
+                <li
+                  key={i}
+                  className="flex flex-row items-center justify-start gap-4 text-xl text-right w-full text-[#F2A900] font-semibold"
+                >
+                  {/* Bullet before text in JSX → appears on right in RTL flow */}
+                  <span className="text-[#56aaa0] shrink-0">○</span>
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
         {formData.includeLogo && <PrintFooter />}
@@ -312,7 +321,7 @@ const PrintLayout = () => {
       <PrintPage breakAfter={false}>
         <PrintHeader includeLogo={formData.includeLogo} />
 
-        <div className="flex-1 flex flex-col px-12 pt-[125px] pb-[130px] w-full">
+        <div className="flex-1 flex flex-col px-12 pt-32 pb-32 w-full">
           <h2 className="text-2xl font-bold text-[#56aaa0] text-center mb-1">
             تفاصيل الأرض على تنظيم البلدية بعد الفرز
           </h2>
@@ -328,35 +337,33 @@ const PrintLayout = () => {
             ['النسبة المستقطعة', formData.deductionPercentage],
           ]} />
 
-          {/* Map 1 — enlarged to equal height 280px */}
+          {/* Map 1 — enlarged fixed height, shrink-0 prevents flex from squishing it */}
           {formData.images?.zoningMap1 ? (
             <img
               src={formData.images.zoningMap1}
               alt="Zoning Map 1"
-              className="w-full object-cover rounded-lg mb-2"
-              style={{ height: '280px' }}
+              className="h-[260px] shrink-0 w-full object-cover rounded-xl mb-2"
             />
           ) : (
             <div
-              className="w-full flex items-center justify-center text-gray-400 border-2 border-dashed border-gray-300 bg-gray-50 mb-2 rounded-lg"
-              style={{ height: '280px', fontSize: '14px' }}
+              className="h-[260px] shrink-0 w-full flex items-center justify-center text-gray-400 border-2 border-dashed border-gray-300 bg-gray-50 mb-2 rounded-xl"
+              style={{ fontSize: '14px' }}
             >
               الخريطة التنظيمية الاولى
             </div>
           )}
 
-          {/* Map 2 — enlarged to equal height 280px */}
+          {/* Map 2 — enlarged fixed height, shrink-0 prevents flex from squishing it */}
           {formData.images?.zoningMap2 ? (
             <img
               src={formData.images.zoningMap2}
               alt="Zoning Map 2"
-              className="w-full object-cover rounded-lg"
-              style={{ height: '280px' }}
+              className="h-[260px] shrink-0 w-full object-cover rounded-xl"
             />
           ) : (
             <div
-              className="w-full flex items-center justify-center text-gray-400 border-2 border-dashed border-gray-300 bg-gray-50 rounded-lg"
-              style={{ height: '280px', fontSize: '14px' }}
+              className="h-[260px] shrink-0 w-full flex items-center justify-center text-gray-400 border-2 border-dashed border-gray-300 bg-gray-50 rounded-xl"
+              style={{ fontSize: '14px' }}
             >
               الخريطة التنظيمية الثانية
             </div>
