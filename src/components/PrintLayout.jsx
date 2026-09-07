@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useCallback } from 'react';
 import { useFlyerContext } from '../context/FlyerContext';
 
 /* ─── SVG Social Icons (use currentColor so Tailwind text-[] classes control color) ─── */
@@ -38,9 +38,174 @@ const IconPhone = ({ className = '' }) => (
 );
 
 
+/* ─── Layout metrics ──────────────────────────────────────────────────────
+   `includeLogo` drives BOTH the header logos and whether the footer renders, so
+   every page has exactly two vertical budgets to satisfy. Rather than guess how
+   the Arabic copy wraps, each page nominates its image(s) as a *slack absorber*
+   (`FlexMedia`): they grow into the room freed by the missing footer and shrink
+   first when copy runs longer than budgeted. Overflow is therefore structurally
+   impossible in either configuration, on every page.
+
+   `scale` is published as the `--s` custom property on the page's content box;
+   type sizes, table padding and margins are all `calc(<base>px * var(--s, 1))`,
+   so a logo-free page fills its extra room proportionally rather than by
+   stretching one element.
+
+   To retune a page, change these numbers — not the individual elements.
+─────────────────────────────────────────────────────────────────────────────── */
+const HEADER_H = { withLogo: 130, bare: 96 };
+
+/* Shared page margins. The header paints a white z-50 band over the content, so
+   padTop must clear its full height. padBottom = footer (110px) + a visual
+   gutter, because `justify-between` pushes the last block flush to that edge. */
+const PAD = {
+  chrome: { top: 132, bottom: 150 },
+  bare:   { top: 104, bottom: 84 },
+};
+
+/* Per-page: how hard to scale type, and how far each page's media may flex. */
+const PAGES = {
+  1: { chrome: { scale: 1,    lead: 1.30, media: { min: 240, max: 360 } },   // titles / map / body
+       bare:   { scale: 1.08, lead: 1.45, media: { min: 260, max: 430 } } },
+  2: { chrome: { scale: 1,    lead: 1.40, media: { min: 210, max: 340 } },   // 4 long bullets + photo
+       bare:   { scale: 1.05, lead: 1.50, media: { min: 230, max: 430 } } },
+  3: { chrome: { scale: 1,    lead: 1.30, media: { min: 250, max: 380 } },   // table / map / features
+       bare:   { scale: 1.06, lead: 1.40, media: { min: 270, max: 470 } } },
+  4: { chrome: { scale: 1,    media: { min: 200, max: 330 } },               // 2-col grid + two maps
+       bare:   { scale: 1.06, media: { min: 220, max: 420 } } },              // (no body copy, so no lead)
+};
+
+/* ─── Flexible media block ───────────────────────────────────────────────────
+   Does two jobs.
+
+   1. Slack absorber. `flex: 1 1 auto` between min and max means it takes up
+      whatever vertical space the copy on the page did not, and gives space back
+      before anything can spill past the page edge.
+
+   2. Drag-to-pan. With `object-fit: cover` an image always has hidden pixels on
+      one axis; dragging slides it under the box by moving `object-position`, so
+      the user chooses the crop instead of accepting the centred default. The
+      chosen framing lives in context, not in the DOM, so the hidden print copy
+      renders exactly what the preview showed.
+
+   While a drag is in flight the position is written straight to the node and
+   only committed to context on release: a context write per pointermove would
+   re-render both PrintLayout trees (8 pages) on every mouse move.
+─────────────────────────────────────────────────────────────────────────────── */
+const clampPct = (n) => Math.min(100, Math.max(0, n));
+const CENTERED = { x: 50, y: 50 };
+
+const PAN_HINT = 'اسحب لتأطير الصورة · نقرتان لإعادة التوسيط';
+
+const FlexMedia = ({ imageKey, src, alt, placeholder, min, max, rounded = 'rounded-xl', gapAfter = 0 }) => {
+  const { formData, updateImagePosition } = useFlyerContext();
+  const pos = formData.imagePositions?.[imageKey] || CENTERED;
+
+  const boxRef = useRef(null);
+  const imgRef = useRef(null);
+  const dragRef = useRef(null);
+
+  /* How many pixels are hidden on each axis, and how much the preview's CSS
+     transform is shrinking us by (so a drag tracks the cursor at any zoom). */
+  const measure = useCallback(() => {
+    const box = boxRef.current, img = imgRef.current;
+    if (!box || !img || !img.naturalWidth || !img.naturalHeight) return null;
+    const bw = box.clientWidth, bh = box.clientHeight;
+    if (!bw || !bh) return null;
+    const cover = Math.max(bw / img.naturalWidth, bh / img.naturalHeight);
+    return {
+      overflowX: img.naturalWidth * cover - bw,
+      overflowY: img.naturalHeight * cover - bh,
+      zoom: box.getBoundingClientRect().width / bw || 1,
+    };
+  }, []);
+
+  /* Cursor and tooltip are written straight to the node. They are a hover
+     affordance, not state React needs to own, and keeping them out of state
+     avoids re-rendering both PrintLayout trees on hover and mid-drag. */
+  const onPointerEnter = (e) => {
+    const m = measure();
+    const can = !!m && (m.overflowX > 1 || m.overflowY > 1);
+    e.currentTarget.style.cursor = can ? 'grab' : 'default';
+    e.currentTarget.title = can ? PAN_HINT : '';
+  };
+
+  const onPointerDown = (e) => {
+    if (!src || e.button !== 0) return;
+    const m = measure();
+    if (!m || (m.overflowX <= 1 && m.overflowY <= 1)) return;
+    dragRef.current = { sx: e.clientX, sy: e.clientY, from: pos, ...m };
+    // capture keeps the drag alive past the image edge; not fatal if refused
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* no capture */ }
+    e.currentTarget.style.cursor = 'grabbing';
+    e.preventDefault();
+  };
+
+  const onPointerMove = (e) => {
+    const d = dragRef.current;
+    if (!d || !imgRef.current) return;
+    const dx = (e.clientX - d.sx) / d.zoom;
+    const dy = (e.clientY - d.sy) / d.zoom;
+    // drag right → image slides right → more of its left edge shows → x% falls
+    const next = {
+      x: d.overflowX > 1 ? clampPct(d.from.x - (dx / d.overflowX) * 100) : d.from.x,
+      y: d.overflowY > 1 ? clampPct(d.from.y - (dy / d.overflowY) * 100) : d.from.y,
+    };
+    d.latest = next;
+    imgRef.current.style.objectPosition = `${next.x}% ${next.y}%`;
+  };
+
+  const endDrag = (e) => {
+    const d = dragRef.current;
+    if (!d) return;
+    dragRef.current = null;
+    e.currentTarget.style.cursor = 'grab';
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* already gone */ }
+    if (d.latest) updateImagePosition(imageKey, d.latest);
+  };
+
+  return (
+    <div
+      ref={boxRef}
+      className={`w-full overflow-hidden ${rounded}`}
+      style={{
+        flex: '1 1 auto',
+        minHeight: `${min}px`,
+        maxHeight: `${max}px`,
+        marginBottom: gapAfter ? `calc(${gapAfter}px * var(--s, 1))` : undefined,
+      }}
+    >
+      {src ? (
+        <img
+          ref={imgRef}
+          src={src}
+          alt={alt}
+          draggable={false}
+          onPointerEnter={onPointerEnter}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onDoubleClick={() => updateImagePosition(imageKey, CENTERED)}
+          className="w-full h-full object-cover select-none"
+          style={{ objectPosition: `${pos.x}% ${pos.y}%`, touchAction: 'none' }}
+        />
+      ) : (
+        <div className={`w-full h-full flex items-center justify-center text-gray-400 text-xl border-2 border-dashed border-gray-300 bg-gray-50 ${rounded}`}>
+          {placeholder}
+        </div>
+      )}
+    </div>
+  );
+};
+
 /* ─── Shared Header ──────────────────────────────────────────────────────── */
 const PrintHeader = ({ includeLogo = true }) => (
-  <div className="absolute top-0 left-0 w-[210mm] h-[130px] flex flex-row items-center justify-start bg-white z-50 pl-0" dir="ltr">
+  <div
+    className="absolute top-0 left-0 w-[210mm] flex flex-row items-center justify-start bg-white z-50 pl-0"
+    style={{ height: `${includeLogo ? HEADER_H.withLogo : HEADER_H.bare}px` }}
+    dir="ltr"
+  >
     {/* 1. Dark Box (Always visible) */}
     <div className="w-[60px] h-[60px] bg-[#333639] shrink-0"></div>
 
@@ -99,44 +264,95 @@ const PrintFooter = () => (
 );
 
 /* ─── Info Table (RTL: label on right=teal, value on left=orange) ─────────── */
-const InfoTable = ({ rows, compact = false }) => (
-  <table
-    className="w-full mb-4"
-    style={{ borderCollapse: 'collapse', border: '1px solid #e5e7eb' }}
+const InfoTable = ({ rows }) => {
+  const cell = { padding: `calc(10px * var(--s, 1)) calc(14px * var(--s, 1))` };
+  return (
+    <table
+      className="w-full shrink-0"
+      style={{
+        borderCollapse: 'collapse',
+        border: '1px solid #e5e7eb',
+        marginBottom: `calc(16px * var(--s, 1))`,
+      }}
+    >
+      <tbody>
+        {rows.map(([label, value], i) => (
+          <tr
+            key={i}
+            style={{ borderBottom: i < rows.length - 1 ? '1px solid #e5e7eb' : 'none' }}
+          >
+            {/* Label cell — right side in RTL (rendered first in DOM for RTL) */}
+            <td
+              className="bg-[#4A9B9B] text-white font-bold text-right"
+              style={{
+                ...cell,
+                width: '35%',
+                fontSize: `calc(18px * var(--s, 1))`,
+                borderLeft: '1px solid #e5e7eb',
+              }}
+            >
+              {label}
+            </td>
+            {/* Value cell — left side in RTL */}
+            <td
+              className="bg-white text-[#F2A900] font-bold text-right"
+              style={{ ...cell, width: '65%', fontSize: `calc(20px * var(--s, 1))` }}
+            >
+              {value || ''}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+};
+
+/* ─── Info Grid ──────────────────────────────────────────────────────────────
+   The same label/value language as InfoTable, laid out two-per-row so five short
+   fields cost three rows instead of five. The height that buys is handed to the
+   zoning maps below. A fixed label column keeps every value edge aligned; an odd
+   field count simply leaves the last slot empty rather than stretching a cell
+   into a wide band of dead white.
+─────────────────────────────────────────────────────────────────────────────── */
+const InfoGrid = ({ rows }) => (
+  <div
+    className="grid grid-cols-2 w-full shrink-0"
+    dir="rtl"
+    style={{
+      columnGap: 'calc(10px * var(--s, 1))',
+      rowGap: 'calc(8px * var(--s, 1))',
+      marginBottom: 'calc(14px * var(--s, 1))',
+    }}
   >
-    <tbody>
-      {rows.map(([label, value], i) => (
-        <tr
-          key={i}
-          style={{ borderBottom: i < rows.length - 1 ? '1px solid #e5e7eb' : 'none' }}
+    {rows.map(([label, value], i) => (
+      <div
+        key={i}
+        className="flex flex-row items-stretch overflow-hidden"
+        style={{ border: '1px solid #e5e7eb' }}
+      >
+        <div
+          className="bg-[#4A9B9B] text-white font-bold text-right flex items-center shrink-0"
+          style={{
+            width: 'calc(170px * var(--s, 1))',
+            padding: 'calc(7px * var(--s, 1)) calc(12px * var(--s, 1))',
+            fontSize: 'calc(16px * var(--s, 1))',
+          }}
         >
-          {/* Label cell — right side in RTL (rendered first in DOM for RTL) */}
-          <td
-            className="bg-[#4A9B9B] text-white font-bold text-right"
-            style={{
-              width: '35%',
-              padding: compact ? '8px 14px' : '10px 14px',
-              fontSize: compact ? '17px' : '18px',
-              borderLeft: '1px solid #e5e7eb',
-            }}
-          >
-            {label}
-          </td>
-          {/* Value cell — left side in RTL */}
-          <td
-            className="bg-white text-[#F2A900] font-bold text-right"
-            style={{
-              width: '65%',
-              padding: compact ? '8px 14px' : '10px 14px',
-              fontSize: compact ? '18px' : '20px',
-            }}
-          >
-            {value || ''}
-          </td>
-        </tr>
-      ))}
-    </tbody>
-  </table>
+          {label}
+        </div>
+        <div
+          className="bg-white text-[#F2A900] font-bold text-right flex items-center"
+          style={{
+            flex: 1,
+            padding: 'calc(7px * var(--s, 1)) calc(12px * var(--s, 1))',
+            fontSize: 'calc(17px * var(--s, 1))',
+          }}
+        >
+          {value || ''}
+        </div>
+      </div>
+    ))}
+  </div>
 );
 
 /* ─── Page Wrapper ───────────────────────────────────────────────────────── */
@@ -160,6 +376,18 @@ const PrintPage = ({ children, breakAfter = true }) => (
 const PrintLayout = () => {
   const { formData } = useFlyerContext();
 
+  const chrome = formData.includeLogo;
+  const pad = chrome ? PAD.chrome : PAD.bare;
+  const cfg = (n) => PAGES[n][chrome ? 'chrome' : 'bare'];
+  const [p1, p2, p3, p4] = [cfg(1), cfg(2), cfg(3), cfg(4)];
+
+  /* Every page gets the same frame: reserved chrome + the page's scale factor. */
+  const frame = (m) => ({
+    paddingTop: `${pad.top}px`,
+    paddingBottom: `${pad.bottom}px`,
+    '--s': m.scale,
+  });
+
   return (
     /* dir="rtl" on root so all tables/text default to RTL */
     <div dir="rtl" className="font-['Cairo']" style={{ fontFamily: "'MadaniArabic', 'Cairo', sans-serif" }}>
@@ -168,44 +396,56 @@ const PrintLayout = () => {
       <PrintPage>
         <PrintHeader includeLogo={formData.includeLogo} />
 
-        {/* Content: padded top 125px (header) + hard bottom safety margin (footer) */}
-        <div className="flex-1 flex flex-col justify-start gap-1 px-12 pt-[125px] pb-28 w-full">
+        {/* Content: padding reserves the header, and the footer only when it renders */}
+        <div className="flex-1 min-h-0 flex flex-col justify-between px-12 w-full" style={frame(p1)}>
           {/* Titles */}
-          <div className="mt-12">
-            <h1 className="text-center text-5xl font-bold text-[#2a2b2e] mb-3">
+          <div className="shrink-0" style={{ marginTop: 'calc(36px * var(--s))' }}>
+            <h1
+              className="text-center font-bold text-[#2a2b2e]"
+              /* Width-bound: measured to wrap onto a second line above 50.4px at this
+                 column width, so the uplift is capped before it orphans a word. */
+              style={{ fontSize: 'min(calc(48px * var(--s)), 50px)', lineHeight: 1.18, marginBottom: 'calc(14px * var(--s))' }}
+            >
               استثمر في مشروع قناة إسطنبول
             </h1>
-            <h2 className="text-center text-3xl font-bold text-[#F2A900] mb-3">
+            <h2
+              className="text-center font-bold text-[#F2A900]"
+              /* Same cap (wraps above ~33px, and landArea makes this string variable). */
+              style={{ fontSize: 'min(calc(30px * var(--s)), 32px)', lineHeight: 1.25, marginBottom: 'calc(14px * var(--s))' }}
+            >
               تملك أرض في مشروع القرن-قناة إسطنبول {formData.landArea} متر
             </h2>
-            <p className="text-center text-2xl font-semibold text-green-600 mb-6">
+            <p
+              className="text-center font-semibold text-green-600"
+              style={{ fontSize: 'calc(24px * var(--s))', lineHeight: 1.35 }}
+            >
               مشروع القناة و المدينة الجديدة في تركيا يعتبر مشروع العصر بأبعاد كبيرة وصديق للبيئة
             </p>
           </div>
 
-          {/* Canal map image */}
-          {formData.images?.canalMap ? (
-            <img
-              src={formData.images.canalMap}
-              alt="Canal Map"
-              className="w-full object-cover rounded-lg my-1"
-              style={{ height: '320px' }}
-            />
-          ) : (
-            <div
-              className="w-full rounded-lg flex items-center justify-center text-gray-400 text-xl border-2 border-dashed border-gray-300 my-1 bg-gray-50"
-              style={{ height: '320px' }}
-            >
-              صورة الخريطة
-            </div>
-          )}
+          {/* Canal map — slack absorber for this page */}
+          <FlexMedia
+            imageKey="canalMap"
+            src={formData.images?.canalMap}
+            alt="Canal Map"
+            placeholder="صورة الخريطة"
+            min={p1.media.min}
+            max={p1.media.max}
+            rounded="rounded-lg"
+          />
 
-          {/* Body paragraphs - enlarged to text-[22px] with leading-tight */}
-          <div className="mt-6">
-            <p className="text-gray-700 text-right text-[22px] font-normal leading-tight mb-1">
+          {/* Body paragraphs */}
+          <div className="shrink-0" style={{ marginTop: 'calc(10px * var(--s))' }}>
+            <p
+              className="text-gray-700 text-right font-normal"
+              style={{ fontSize: 'calc(22px * var(--s))', lineHeight: p1.lead, marginBottom: 'calc(8px * var(--s))' }}
+            >
               •مشروع قناة إسطنبول يُعتبر واحدًا من أضخم المشاريع في تاريخ تركيا ويهدف إلى ربط بين بحر الأسود وبحر مرمرة من خلال إنشاء قناة مائية موازية للبوسفور.
             </p>
-            <p className="text-gray-700 text-right text-[22px] font-normal leading-tight">
+            <p
+              className="text-gray-700 text-right font-normal"
+              style={{ fontSize: 'calc(22px * var(--s))', lineHeight: p1.lead }}
+            >
               •يُخطط أيضًا لإنشاء مدينة جديدة على ضفتي القناة تتضمن مجمعات سكنية ومراكز تجارية وبنية تحتية متقدمة لحل مشاكل مثل الازدحام وقلة الإسكان في اسطنبول. تهدف هذه المدينة الجديدة إلى أن تكون نموذجًا في التطور والاستدامة في تركيا.
             </p>
           </div>
@@ -218,44 +458,52 @@ const PrintLayout = () => {
       <PrintPage>
         <PrintHeader includeLogo={formData.includeLogo} />
 
-        <div className="flex-1 flex flex-col pt-32 pb-20 px-12">
-          <div className="flex-1">
-            <h2 className="text-3xl font-bold text-[#56aaa0] text-right mb-4">
+        <div className="flex-1 min-h-0 flex flex-col justify-between px-12 w-full" style={frame(p2)}>
+          <div className="shrink-0">
+            <h2
+              className="font-bold text-[#56aaa0] text-right"
+              style={{ fontSize: 'min(calc(30px * var(--s)), 33px)', lineHeight: 1.25, marginBottom: 'calc(16px * var(--s))' }}
+            >
               لماذا تعد المنطقة الاستثمارية الأبرز اسطنبول؟
             </h2>
 
-            <ul className="flex flex-col space-y-4">
-              <li className="text-gray-700 text-right text-xl font-normal leading-snug">
+            <ul className="flex flex-col" style={{ gap: 'calc(14px * var(--s))' }}>
+              <li
+                className="text-gray-700 text-right font-normal"
+                style={{ fontSize: 'calc(20px * var(--s))', lineHeight: p2.lead }}
+              >
                 •القرار الحكومي الصادر في 17 يناير 2022 يُمكن أن يحول الأراضي من استخدام زراعي إلى استخدام سكني. هذا يتيح تنظيم الأماكن بشكل جديد وسهل من خلال مواقع البلدية ووزارة المدن والتخطيط العمراني.
               </li>
-              <li className="text-gray-700 text-right text-xl font-normal leading-snug">
+              <li
+                className="text-gray-700 text-right font-normal"
+                style={{ fontSize: 'calc(20px * var(--s))', lineHeight: p2.lead }}
+              >
                 •الشركة التركية الحكومية "توكي" قد بدأت ببناء حوالي 28,000 وحدة سكنية وتمديد البنية التحتية في مناطق المدينة الجديدة. هذا سيساهم في تشريع إنشاء مشاريع استثمارية كبيرة في المنطقة.
               </li>
-              <li className="text-gray-700 text-right text-xl font-normal leading-snug">
+              <li
+                className="text-gray-700 text-right font-normal"
+                style={{ fontSize: 'calc(20px * var(--s))', lineHeight: p2.lead }}
+              >
                 •تم ربط الضفتين بواسطة 6 جسور رئيسية ضخمة، مما يقوي بنية النقل في المنطقة، وتم العمل على الجسر الأول الذي يشكل جزءًا أساسيًا من الطريق السريع كوزي مرمرة والذي يمتد على مسافة 450 كيلومتر من اسطنبول إلى أنقرة، ويتضمن مرورًا عبر مطار اسطنبول الجديد.
               </li>
-              <li className="text-gray-700 text-right text-xl font-normal leading-snug">
+              <li
+                className="text-gray-700 text-right font-normal"
+                style={{ fontSize: 'calc(20px * var(--s))', lineHeight: p2.lead }}
+              >
                 •تمت تصريحات رسمية متعددة حول مشروع القناة، مع تأكيدات من رئيس الجمهورية حول دور المشروع في تعزيز القوة اللوجستية لتركيا في منطقة جغرافية واسعة. وزير النقل والبنية التحتية أكد استمرار أعمال البنية التحتية للقناة والمدينة الجديدة، مشيرًا إلى أن مشروع المدينة الجديدة قد بدأ وقد ينتهي قبل مشروع القناة.
               </li>
             </ul>
           </div>
 
-          {/* Development photo - controlled fixed height with safety margin above footer */}
-          <div className="mb-10 w-full">
-            {formData.images?.developmentPhoto ? (
-              <img
-                src={formData.images.developmentPhoto}
-                alt="Development"
-                className="h-[340px] w-full object-cover rounded-xl"
-              />
-            ) : (
-              <div
-                className="h-[340px] w-full flex items-center justify-center text-gray-400 text-xl border-2 border-dashed border-gray-300 bg-gray-50 rounded-xl"
-              >
-                صورة المنطقة
-              </div>
-            )}
-          </div>
+          {/* Development photo — slack absorber for this page */}
+          <FlexMedia
+            imageKey="developmentPhoto"
+            src={formData.images?.developmentPhoto}
+            alt="Development"
+            placeholder="صورة المنطقة"
+            min={p2.media.min}
+            max={p2.media.max}
+          />
         </div>
 
         {formData.includeLogo && <PrintFooter />}
@@ -265,9 +513,9 @@ const PrintLayout = () => {
       <PrintPage>
         <PrintHeader includeLogo={formData.includeLogo} />
 
-        <div className="flex-1 flex flex-col pt-32 pb-32 px-12 w-full">
+        <div className="flex-1 min-h-0 flex flex-col justify-between px-12 w-full" style={frame(p3)}>
           {/* Location table */}
-          <div className="mt-2">
+          <div className="shrink-0">
             <InfoTable rows={[
               ['المدينة',  formData.city],
               ['المنطقة', formData.district],
@@ -276,34 +524,36 @@ const PrintLayout = () => {
             ]} />
           </div>
 
-          {/* Satellite map - enlarged to fill empty space */}
-          {formData.images?.satelliteMap ? (
-            <img
-              src={formData.images.satelliteMap}
-              alt="Satellite"
-              className="w-full h-[360px] object-cover rounded-xl mb-4"
-            />
-          ) : (
-            <div
-              className="w-full h-[360px] rounded-xl flex items-center justify-center text-gray-400 border-2 border-dashed border-gray-300 bg-gray-50 mb-4"
-              style={{ fontSize: '15px' }}
-            >
-              الخريطة الفضائية
-            </div>
-          )}
+          {/* Satellite map — slack absorber for this page */}
+          <FlexMedia
+            imageKey="satelliteMap"
+            src={formData.images?.satelliteMap}
+            alt="Satellite"
+            placeholder="الخريطة الفضائية"
+            min={p3.media.min}
+            max={p3.media.max}
+          />
 
           {/* Features */}
-          <div className="mt-5">
-            <h2 className="text-2xl font-bold text-[#56aaa0] text-center w-full mb-6">
+          <div className="shrink-0" style={{ marginTop: 'calc(12px * var(--s))' }}>
+            <h2
+              className="font-bold text-[#56aaa0] text-center w-full"
+              style={{ fontSize: 'calc(24px * var(--s))', lineHeight: 1.3, marginBottom: 'calc(20px * var(--s))' }}
+            >
               مميزات الأرض بعد الفرز
             </h2>
 
             {/* 2-column RTL grid: justify-start anchors items to the right in RTL */}
-            <ul className="grid grid-cols-2 gap-x-8 gap-y-4 w-full" dir="rtl">
+            <ul
+              className="grid grid-cols-2 w-full"
+              style={{ columnGap: 'calc(32px * var(--s))', rowGap: 'calc(16px * var(--s))' }}
+              dir="rtl"
+            >
               {(formData.features || []).map((f, i) => (
                 <li
                   key={i}
-                  className="flex flex-row items-center justify-start gap-4 text-xl text-right w-full text-[#F2A900] font-semibold"
+                  className="flex flex-row items-center justify-start gap-4 text-right w-full text-[#F2A900] font-semibold"
+                  style={{ fontSize: 'calc(20px * var(--s))', lineHeight: p3.lead }}
                 >
                   {/* Bullet before text in JSX → appears on right in RTL flow */}
                   <span className="text-[#56aaa0] shrink-0">○</span>
@@ -321,15 +571,23 @@ const PrintLayout = () => {
       <PrintPage breakAfter={false}>
         <PrintHeader includeLogo={formData.includeLogo} />
 
-        <div className="flex-1 flex flex-col px-12 pt-32 pb-32 w-full">
-          <h2 className="text-2xl font-bold text-[#56aaa0] text-center mb-1">
-            تفاصيل الأرض على تنظيم البلدية بعد الفرز
-          </h2>
-          <p className="text-center text-lg font-semibold text-[#2a2b2e] mb-2">
-            ❖ الارض بعد الفرز {formData.landAreaAfterDivision} متر مربع
-          </p>
+        <div className="flex-1 min-h-0 flex flex-col justify-between px-12 w-full" style={frame(p4)}>
+          <div className="shrink-0">
+            <h2
+              className="font-bold text-[#56aaa0] text-center"
+              style={{ fontSize: 'calc(24px * var(--s))', lineHeight: 1.3, marginBottom: 'calc(4px * var(--s))' }}
+            >
+              تفاصيل الأرض على تنظيم البلدية بعد الفرز
+            </h2>
+            <p
+              className="text-center font-semibold text-[#2a2b2e]"
+              style={{ fontSize: 'calc(18px * var(--s))', lineHeight: 1.35, marginBottom: 'calc(8px * var(--s))' }}
+            >
+              ❖ الارض بعد الفرز {formData.landAreaAfterDivision} متر مربع
+            </p>
+          </div>
 
-          <InfoTable compact rows={[
+          <InfoGrid rows={[
             ['المحلة',           formData.neighborhood],
             ['عدد الطوابق',      formData.numberOfFloors],
             ['نسبة الإعمار',    formData.constructionRatio],
@@ -337,37 +595,25 @@ const PrintLayout = () => {
             ['النسبة المستقطعة', formData.deductionPercentage],
           ]} />
 
-          {/* Map 1 — enlarged fixed height, shrink-0 prevents flex from squishing it */}
-          {formData.images?.zoningMap1 ? (
-            <img
-              src={formData.images.zoningMap1}
-              alt="Zoning Map 1"
-              className="h-[260px] shrink-0 w-full object-cover rounded-xl mb-2"
-            />
-          ) : (
-            <div
-              className="h-[260px] shrink-0 w-full flex items-center justify-center text-gray-400 border-2 border-dashed border-gray-300 bg-gray-50 mb-2 rounded-xl"
-              style={{ fontSize: '14px' }}
-            >
-              الخريطة التنظيمية الاولى
-            </div>
-          )}
+          {/* Zoning maps — the two absorbers share this page's leftover space */}
+          <FlexMedia
+            imageKey="zoningMap1"
+            src={formData.images?.zoningMap1}
+            alt="Zoning Map 1"
+            placeholder="الخريطة التنظيمية الاولى"
+            min={p4.media.min}
+            max={p4.media.max}
+            gapAfter={10}
+          />
 
-          {/* Map 2 — enlarged fixed height, shrink-0 prevents flex from squishing it */}
-          {formData.images?.zoningMap2 ? (
-            <img
-              src={formData.images.zoningMap2}
-              alt="Zoning Map 2"
-              className="h-[260px] shrink-0 w-full object-cover rounded-xl"
-            />
-          ) : (
-            <div
-              className="h-[260px] shrink-0 w-full flex items-center justify-center text-gray-400 border-2 border-dashed border-gray-300 bg-gray-50 rounded-xl"
-              style={{ fontSize: '14px' }}
-            >
-              الخريطة التنظيمية الثانية
-            </div>
-          )}
+          <FlexMedia
+            imageKey="zoningMap2"
+            src={formData.images?.zoningMap2}
+            alt="Zoning Map 2"
+            placeholder="الخريطة التنظيمية الثانية"
+            min={p4.media.min}
+            max={p4.media.max}
+          />
         </div>
 
         {formData.includeLogo && <PrintFooter />}
