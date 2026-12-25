@@ -47,6 +47,16 @@ export const FlyerProvider = ({ children }) => {
       satelliteMap: null,
       zoningMap1: null,
       zoningMap2: null
+    },
+
+    // Drag-to-pan framing per image, as object-position percentages.
+    // 50/50 is centred — the same framing object-fit: cover gives by default.
+    imagePositions: {
+      canalMap: { x: 50, y: 50 },
+      developmentPhoto: { x: 50, y: 50 },
+      satelliteMap: { x: 50, y: 50 },
+      zoningMap1: { x: 50, y: 50 },
+      zoningMap2: { x: 50, y: 50 }
     }
   });
 
@@ -75,6 +85,22 @@ export const FlyerProvider = ({ children }) => {
       images: {
         ...prev.images,
         [imageKey]: base64Data
+      },
+      // A new image gets fresh framing — inheriting the previous image's pan
+      // would drop it in at an arbitrary offset.
+      imagePositions: {
+        ...prev.imagePositions,
+        [imageKey]: { x: 50, y: 50 }
+      }
+    }));
+  };
+
+  const updateImagePosition = (imageKey, position) => {
+    setFormData(prev => ({
+      ...prev,
+      imagePositions: {
+        ...prev.imagePositions,
+        [imageKey]: position
       }
     }));
   };
@@ -94,6 +120,7 @@ export const FlyerProvider = ({ children }) => {
       setFormData,
       updateFormData, 
       updateImage, 
+      updateImagePosition,
       updateFeature 
     }}>
       {children}
