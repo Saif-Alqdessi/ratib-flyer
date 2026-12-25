@@ -9,8 +9,8 @@ import FormPanel from './components/FormPanel';
 import PreviewPane from './components/PreviewPane';
 import PrintLayout from './components/PrintLayout';
 import NewCityForm from './components/newcity/NewCityForm';
-import NewCityLayout, { PAGE_COUNT, PAGE_H, PAGE_W } from './components/newcity/NewCityLayout';
-import { pdfTitle } from './components/newcity/options';
+import NewCityLayout, { PAGE_H, PAGE_W } from './components/newcity/NewCityLayout';
+import { pageCount, pdfTitle } from './components/newcity/options';
 import { Button } from './components/ui/button';
 import { cn } from './lib/utils';
 
@@ -19,7 +19,7 @@ import { cn } from './lib/utils';
    switching tabs never loses what was typed or uploaded. */
 const TEMPLATES = [
   { id: 'classic', label: 'النشرة الكلاسيكية', meta: 'A4 · 4 صفحات' },
-  { id: 'newcity', label: 'أراضي المدينة الجديدة', meta: '6 صفحات' },
+  { id: 'newcity', label: 'أراضي المدينة الجديدة', meta: null }, // page count follows the branding switch
 ];
 
 /* index.css sets A4 for print. The new-city template is 768×1024, so its tab
@@ -96,7 +96,7 @@ const AppContent = () => {
                   )}
                 >
                   <span className="text-sm font-bold leading-tight">{t.label}</span>
-                  <span className="text-[10px] text-dash-secondary leading-tight mt-0.5">{t.meta}</span>
+                  <span className="text-[10px] text-dash-secondary leading-tight mt-0.5">{t.meta ?? `${pageCount(newCity)} صفحات`}</span>
                 </Tabs.Trigger>
               ))}
             </Tabs.List>
@@ -122,7 +122,7 @@ const AppContent = () => {
         <Tabs.Content value="newcity" className="flex-1 min-h-0 focus-visible:outline-none">
           <Workspace
             preview={
-              <PreviewPane pageCount={PAGE_COUNT} pageHeight={`${PAGE_H}px`}>
+              <PreviewPane pageCount={pageCount(newCity)} pageHeight={`${PAGE_H}px`}>
                 <NewCityLayout />
               </PreviewPane>
             }

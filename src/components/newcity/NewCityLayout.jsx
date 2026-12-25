@@ -20,7 +20,6 @@ import {
 
 export const PAGE_W = 768;
 export const PAGE_H = 1024;
-export const PAGE_COUNT = 6;
 
 const C = {
   cream:     '#f4ebda',
@@ -193,6 +192,9 @@ const CONTACTS = [
 
 const NewCityLayout = () => {
   const { data } = useNewCity();
+  /* Branding toggle, like the classic tab's includeLogo: off drops the page-1
+     logo bar and the whole contact page, leaving a 5-page unbranded brochure. */
+  const branded = data.includeLogo;
   const place = placeLabel(data.neighborhoodLatin);
   const net = netArea(data.landArea, data.deductionPercentage);
   const deduction = parseNumber(data.deductionPercentage);
@@ -230,14 +232,16 @@ const NewCityLayout = () => {
       <Page>
         <Body top={34} bottom={80}>
           {/* logo bar: rule · Invest Park · Ratib · rule (visual, left → right) */}
-          <div className="shrink-0 flex items-center" style={{ height: 68, marginTop: 4, gap: 14 }}>
-            <div className="flex-1" style={{ height: 5, background: C.navy }} />
-            <RatibBox w={124} h={56} pad="4px 6px" />
-            <InvestParkBox w={134} h={68} pad="3px 10px" />
-            <div className="flex-1" style={{ height: 5, background: C.navy }} />
-          </div>
+          {branded && (
+            <div className="shrink-0 flex items-center" style={{ height: 68, marginTop: 4, gap: 14 }}>
+              <div className="flex-1" style={{ height: 5, background: C.navy }} />
+              <RatibBox w={124} h={56} pad="4px 6px" />
+              <InvestParkBox w={134} h={68} pad="3px 10px" />
+              <div className="flex-1" style={{ height: 5, background: C.navy }} />
+            </div>
+          )}
 
-          <h1 className="shrink-0 text-center" style={{ fontSize: 38, fontWeight: 800, lineHeight: 1.35, marginTop: 12 }}>
+          <h1 className="shrink-0 text-center" style={{ fontSize: 38, fontWeight: 800, lineHeight: 1.35, marginTop: branded ? 12 : 24 }}>
             استثمر حيث تستثمر الدولة
           </h1>
           <h2 className="shrink-0 text-center" style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.35, marginTop: 2 }}>
@@ -249,7 +253,7 @@ const NewCityLayout = () => {
             src={FIXED_IMAGES.aerial}
             alt="المدينة الجديدة"
             min={190}
-            max={246}
+            max={branded ? 246 : 330}
             style={{ width: 'calc(100% + 28px)', marginInline: -14, marginTop: 8 }}
           />
 
@@ -401,7 +405,7 @@ const NewCityLayout = () => {
       </Page>
 
       {/* ══════════════ PAGE 5 · Yenişehir land map (cream) ══════════════ */}
-      <Page>
+      <Page last={!branded}>
         <Header label="أراضي المدينة الجديدة" place={place} />
         <Body bottom={90}>
           <Title size={38} style={{ marginTop: 10 }}>خريطة أراضي يني شهير</Title>
@@ -418,44 +422,46 @@ const NewCityLayout = () => {
         <Footer place={place} n={5} />
       </Page>
 
-      {/* ══════════════ PAGE 6 · contact (cream, frame only) ══════════════ */}
-      <Page last>
-        <div className="absolute flex flex-col items-center" style={{ top: 282, left: 50, right: 50 }}>
-          <h2 style={{ fontSize: 40, fontWeight: 800, lineHeight: 1.35 }}>التواصل والاستفسار</h2>
+      {/* ══════════════ PAGE 6 · contact (cream, frame only) — branded only ══════════════ */}
+      {branded && (
+        <Page last>
+          <div className="absolute flex flex-col items-center" style={{ top: 282, left: 50, right: 50 }}>
+            <h2 style={{ fontSize: 40, fontWeight: 800, lineHeight: 1.35 }}>التواصل والاستفسار</h2>
 
-          {/* visual, left → right: Invest Park · Ratib */}
-          <div className="flex items-center" style={{ gap: 18, marginTop: 24 }}>
-            <RatibBox w={230} h={107} pad="8px 4px" />
-            <InvestParkBox w={215} h={152} pad="10px 12px" />
-          </div>
+            {/* visual, left → right: Invest Park · Ratib */}
+            <div className="flex items-center" style={{ gap: 18, marginTop: 24 }}>
+              <RatibBox w={230} h={107} pad="8px 4px" />
+              <InvestParkBox w={215} h={152} pad="10px 12px" />
+            </div>
 
-          <div style={{ width: 427, height: 1.5, background: C.gold, marginTop: 17 }} />
+            <div style={{ width: 427, height: 1.5, background: C.gold, marginTop: 17 }} />
 
-          <div className="flex flex-col" style={{ gap: 26, marginTop: 30 }}>
-            {CONTACTS.map((c) => (
-              <div
-                key={c.handle}
-                dir="ltr"
-                style={{
-                  width: 606, height: 133, padding: '0 30px', borderRadius: 14,
-                  background: C.cardInk, color: C.cream, border: '1.5px solid #b59a6a',
-                  fontFamily: LAT,
-                }}
-              >
-                <div className="flex items-center justify-between" style={{ height: 68 }}>
-                  <span style={{ fontSize: 24, fontWeight: 700 }}>{c.handle}</span>
-                  <span style={{ fontSize: 26, fontWeight: 700, letterSpacing: '0.03em' }}>{c.phone}</span>
+            <div className="flex flex-col" style={{ gap: 26, marginTop: 30 }}>
+              {CONTACTS.map((c) => (
+                <div
+                  key={c.handle}
+                  dir="ltr"
+                  style={{
+                    width: 606, height: 133, padding: '0 30px', borderRadius: 14,
+                    background: C.cardInk, color: C.cream, border: '1.5px solid #b59a6a',
+                    fontFamily: LAT,
+                  }}
+                >
+                  <div className="flex items-center justify-between" style={{ height: 68 }}>
+                    <span style={{ fontSize: 24, fontWeight: 700 }}>{c.handle}</span>
+                    <span style={{ fontSize: 26, fontWeight: 700, letterSpacing: '0.03em' }}>{c.phone}</span>
+                  </div>
+                  <div style={{ height: 1, background: 'rgba(244,235,218,0.22)' }} />
+                  <div className="flex items-center justify-between" style={{ height: 62 }}>
+                    <span style={{ fontSize: 16 }}>{c.socials}</span>
+                    <span style={{ fontSize: 17, fontWeight: 700, color: C.goldWarm }}>WhatsApp</span>
+                  </div>
                 </div>
-                <div style={{ height: 1, background: 'rgba(244,235,218,0.22)' }} />
-                <div className="flex items-center justify-between" style={{ height: 62 }}>
-                  <span style={{ fontSize: 16 }}>{c.socials}</span>
-                  <span style={{ fontSize: 17, fontWeight: 700, color: C.goldWarm }}>WhatsApp</span>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </Page>
+        </Page>
+      )}
     </div>
   );
 };

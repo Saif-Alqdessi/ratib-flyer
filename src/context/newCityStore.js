@@ -28,6 +28,9 @@ export const NEW_CITY_INITIAL = {
   views: ['قناة'],
   tokiLocation: 'قريبة من مشروع توكي',
 
+  // Branding: off hides the page-1 logo bar and drops the contact page (6 → 5 pages)
+  includeLogo: true,
+
   // Per-plot uploads (pages 2 and 3). Pages 1, 4 and 5 use fixed images.
   images: {
     beforeMap: null,
