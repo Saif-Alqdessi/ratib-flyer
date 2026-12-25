@@ -55,6 +55,9 @@ export const LOGOS = {
 
 /* ─── value helpers ─── */
 
+/** Page 6 (contact + logos) exists only when branding is on. */
+export const pageCount = (data) => (data.includeLogo ? 6 : 5);
+
 /** Leading number in a free-text field: "45", "%45", "45 %" → 45. */
 export const parseNumber = (v) => parseFloat(String(v ?? '').replace(/[^0-9.]/g, '')) || 0;
 

@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { ChoiceChips } from '../ui/choice-chips';
+import { Switch } from '../ui/switch';
 import ImageUploader from '../ImageUploader';
 import {
   PHASES, LAND_SIDES, TAPU_OPTIONS, VIEW_OPTIONS, TOKI_OPTIONS, DISTRICTS, NEIGHBORHOODS,
@@ -157,6 +158,24 @@ const NewCityForm = () => {
         <Field label="الموقع بالنسبة لتوكي">
           <ChoiceChips label="الموقع بالنسبة لتوكي" options={TOKI_OPTIONS} value={data.tokiLocation} onChange={(v) => update('tokiLocation', v)} />
         </Field>
+      </Section>
+
+      <Section title="إعدادات التصدير">
+        <div className="flex items-center justify-between gap-4 p-4 bg-dash-input rounded-md">
+          <Switch
+            checked={data.includeLogo}
+            onCheckedChange={(checked) => update('includeLogo', checked)}
+            aria-label="الشعار وصفحة التواصل"
+          />
+          <div className="text-right" dir="rtl">
+            <Label className="mb-1" rtl>الشعار وصفحة التواصل</Label>
+            <p className="text-xs text-dash-muted font-cairo leading-relaxed">
+              {data.includeLogo
+                ? 'النشرة 6 صفحات مع الشعار وصفحة التواصل.'
+                : 'بدون شعار: يختفي شريط الشعار من الصفحة الأولى وتُحذف صفحة التواصل (5 صفحات).'}
+            </p>
+          </div>
+        </div>
       </Section>
 
       <p className="text-xs text-dash-secondary text-right font-cairo leading-relaxed px-1" dir="rtl">
